@@ -143,6 +143,7 @@ Comparação direta do `SLPS_254.48` entre `Special Genteiban.iso` e `Arcade Mod
 - **Arquivos de vídeo na ISO (`MPEG-PS` / CRI Sofdec `.sfd`, `640x448` `mpeg2video` 29.97 fps + `adpcm_adx` 48 kHz estéreo):**
   - `ADX/MOVIE.AFS` (`off=0x585d4000`, `118.364.160` bytes) — vídeo de abertura com `PRESS START BUTTON` (chamado em `0x0036be90` via `0x0036b690(3)`).
   - `ADX/OPENING.AFS` (`off=0x5f6b5800`, `116.205.568` bytes) — vídeo de abertura limpo (índice `2` na tabela `0x0044e360`).
+  - Alterar **`0x0036be94`** de `0x24040003` (`addiu $a0, $zero, 3`) para `0x24040002` (`addiu $a0, $zero, 2`) faz o boot exibir `ADX/OPENING.AFS` (flag `-clean-intro`).
 
 ---
 

@@ -146,6 +146,7 @@ ARCADE_LOGO_PATCHES = [
     (0x003F5AB8, 0x0C0DAB44, 0x00000000),  # jal 0x0036ad10 (boot logo/áudio) <-> nop
 ]
 ARCADE_INTRO_PATCH = (0x0036BA88, 0x3C020152, 0x1000000B)  # lui $v0, 0x152 <-> b 0x0036bab8 (auto-skip)
+CLEAN_INTRO_PATCH = (0x0036BE94, 0x24040003, 0x24040002)  # addiu $a0, $zero, 3 (MOVIE.AFS) <-> 2 (OPENING.AFS)
 
 # Correções para o modo Edit Play 3v3 (seleção livre de trio + Rugal/Saisyu)
 EDIT_PLAY_PATCHES_U32 = [
@@ -306,6 +307,16 @@ def patch_boot_intro(elf: bytearray, restore: bool) -> None:
     if cur not in (orig_val, skip_val):
         raise ValueError(f"Instrução inesperada de intro em 0x{vaddr:08x}: 0x{cur:08x}")
     struct.pack_into("<I", elf, off, orig_val if restore else skip_val)
+
+
+def patch_clean_intro(elf: bytearray, clean: bool) -> None:
+    """Alterna o vídeo de abertura entre MOVIE.AFS (com PRESS START) e OPENING.AFS (limpo)."""
+    vaddr, movie_val, opening_val = CLEAN_INTRO_PATCH
+    off = vaddr_to_off(vaddr)
+    cur = struct.unpack_from("<I", elf, off)[0]
+    if cur not in (movie_val, opening_val):
+        raise ValueError(f"Instrução inesperada em 0x{vaddr:08x}: 0x{cur:08x}")
+    struct.pack_into("<I", elf, off, opening_val if clean else movie_val)
 
 
 def build_sk_pv_dat(image_path: Path) -> bytes:
@@ -568,6 +579,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-restore-intro", "--restore-intro", action="store_true", help="Restaura a reprodução do vídeo de introdução (remove auto-skip).")
     parser.add_argument("-skip-logos", "--skip-logos", action="store_true", help="Remove/pula as logos iniciais (comportamento Arcade Mod).")
     parser.add_argument("-skip-intro", "--skip-intro", action="store_true", help="Pula automaticamente o vídeo de introdução (comportamento Arcade Mod).")
+    parser.add_argument("-clean-intro", "--clean-intro", action="store_true", help="Usa ADX/OPENING.AFS no boot (vídeo limpo, sem PRESS START BUTTON).")
+    parser.add_argument("-revert-clean-intro", "--revert-clean-intro", action="store_true", help="Volta o vídeo de boot para ADX/MOVIE.AFS (com PRESS START BUTTON).")
     return parser.parse_args()
 
 
@@ -674,6 +687,13 @@ def main() -> int:
     elif args.skip_intro:
         patch_boot_intro(elf, restore=False)
         print("[OK] Vídeo de introdução configurado para pular automaticamente.")
+
+    if args.clean_intro:
+        patch_clean_intro(elf, clean=True)
+        print("[OK] Vídeo de abertura alterado para ADX/OPENING.AFS (sem PRESS START BUTTON).")
+    elif args.revert_clean_intro:
+        patch_clean_intro(elf, clean=False)
+        print("[OK] Vídeo de abertura restaurado para ADX/MOVIE.AFS (com PRESS START BUTTON).")
 
     sk_pv_bytes = None
     if not args.no_title:
