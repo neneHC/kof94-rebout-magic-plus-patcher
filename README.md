@@ -84,7 +84,7 @@ python3 patch_magic_plus.py -rom "kof94.iso" -in-place -restore-logos -restore-i
 | `-restore-intro` | Não | Restaura a reprodução do vídeo de introdução (`0x0036ba88`, remove auto-skip). |
 | `-skip-logos` | Não | Remove/pula as logos iniciais (comportamento Arcade Mod). |
 | `-skip-intro` | Não | Pula automaticamente o vídeo de introdução (comportamento Arcade Mod). |
-| `-clean-intro` | Não | Usa `ADX/OPENING.AFS` no boot (vídeo limpo, sem `PRESS START BUTTON`). |
+| `-clean-intro` | Não | Usa `ADX/OPENING.AFS` no boot (vídeo limpo, sem `PRESS START BUTTON`) e vai para a tela título ao inserir ficha (`SELECT`) ou `START`. |
 | `-revert-clean-intro` | Não | Restaura `ADX/MOVIE.AFS` no boot (com `PRESS START BUTTON`). |
 | `-h`, `-help` | Não | Exibe a ajuda e o modo de uso. |
 

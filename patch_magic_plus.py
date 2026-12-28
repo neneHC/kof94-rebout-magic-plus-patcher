@@ -147,6 +147,13 @@ ARCADE_LOGO_PATCHES = [
 ]
 ARCADE_INTRO_PATCH = (0x0036BA88, 0x3C020152, 0x1000000B)  # lui $v0, 0x152 <-> b 0x0036bab8 (auto-skip)
 CLEAN_INTRO_PATCH = (0x0036BE94, 0x24040003, 0x24040002)  # addiu $a0, $zero, 3 (MOVIE.AFS) <-> 2 (OPENING.AFS)
+# Permite sair do vídeo de introdução com START (0x8) ou SELECT/Ficha (0x1)
+INTRO_COIN_SKIP_PATCHES = [
+    (0x0036BA94, 0x30420008, 0x30420009),  # andi $v0, $v0, 0x9 (P1 START|SELECT)
+    (0x0036BA98, 0x10430007, 0x14400007),  # bne  $v0, $zero, 0x0036bab8
+    (0x0036BAA8, 0x30420008, 0x30420009),  # andi $v0, $v0, 0x9 (P2 START|SELECT)
+    (0x0036BAAC, 0x14430024, 0x10400024),  # beq  $v0, $zero, 0x0036bb40
+]
 
 # Correções para o modo Edit Play 3v3 (seleção livre de trio + Rugal/Saisyu)
 EDIT_PLAY_PATCHES_U32 = [
@@ -310,13 +317,21 @@ def patch_boot_intro(elf: bytearray, restore: bool) -> None:
 
 
 def patch_clean_intro(elf: bytearray, clean: bool) -> None:
-    """Alterna o vídeo de abertura entre MOVIE.AFS (com PRESS START) e OPENING.AFS (limpo)."""
+    """Alterna o vídeo de abertura entre MOVIE.AFS (com PRESS START) e OPENING.AFS (limpo),
+    permitindo pular para a tela título ao inserir ficha (SELECT) ou apertar START."""
     vaddr, movie_val, opening_val = CLEAN_INTRO_PATCH
     off = vaddr_to_off(vaddr)
     cur = struct.unpack_from("<I", elf, off)[0]
     if cur not in (movie_val, opening_val):
         raise ValueError(f"Instrução inesperada em 0x{vaddr:08x}: 0x{cur:08x}")
     struct.pack_into("<I", elf, off, opening_val if clean else movie_val)
+
+    for pvaddr, orig_val, coin_val in INTRO_COIN_SKIP_PATCHES:
+        poff = vaddr_to_off(pvaddr)
+        pcur = struct.unpack_from("<I", elf, poff)[0]
+        if pcur not in (orig_val, coin_val):
+            raise ValueError(f"Instrução inesperada em 0x{pvaddr:08x}: 0x{pcur:08x}")
+        struct.pack_into("<I", elf, poff, coin_val if clean else orig_val)
 
 
 def build_sk_pv_dat(image_path: Path) -> bytes:
@@ -690,7 +705,7 @@ def main() -> int:
 
     if args.clean_intro:
         patch_clean_intro(elf, clean=True)
-        print("[OK] Vídeo de abertura alterado para ADX/OPENING.AFS (sem PRESS START BUTTON).")
+        print("[OK] Vídeo de abertura alterado para ADX/OPENING.AFS (sem PRESS START BUTTON; SELECT/START vai para a tela título).")
     elif args.revert_clean_intro:
         patch_clean_intro(elf, clean=False)
         print("[OK] Vídeo de abertura restaurado para ADX/MOVIE.AFS (com PRESS START BUTTON).")

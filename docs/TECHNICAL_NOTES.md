@@ -144,6 +144,7 @@ Comparação direta do `SLPS_254.48` entre `Special Genteiban.iso` e `Arcade Mod
   - `ADX/MOVIE.AFS` (`off=0x585d4000`, `118.364.160` bytes) — vídeo de abertura com `PRESS START BUTTON` (chamado em `0x0036be90` via `0x0036b690(3)`).
   - `ADX/OPENING.AFS` (`off=0x5f6b5800`, `116.205.568` bytes) — vídeo de abertura limpo (índice `2` na tabela `0x0044e360`).
   - Alterar **`0x0036be94`** de `0x24040003` (`addiu $a0, $zero, 3`) para `0x24040002` (`addiu $a0, $zero, 2`) faz o boot exibir `ADX/OPENING.AFS` (flag `-clean-intro`).
+  - Junto com `-clean-intro`, `0x0036ba94..0x0036baac` é ajustado (`andi $v0, $v0, 0x9` + `bne/beq` contra `$zero`) para que inserir ficha (`SELECT`, bit `0x1`) ou apertar `START` (`0x8`) no P1/P2 saia da intro e vá para a tela título.
 
 ---
 
