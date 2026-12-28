@@ -155,26 +155,6 @@ INTRO_COIN_SKIP_PATCHES = [
     (0x0036BAAC, 0x14430024, 0x10400024),  # beq  $v0, $zero, 0x0036bb40
 ]
 
-# Evita que 0x00276b30 desenhe SK_PV.DAT / HUD antes de sair das logos/intro (flag em 0x00537018)
-BOOT_FLASH_FIX_CAVE_VADDR = 0x003F1650
-BOOT_FLASH_FIX_INSNS = [
-    # 0x003f1650: chamado de 0x002767f8 (ao entrar na tela título/arcade)
-    0x3C020053,  # lui   $2, 0x53
-    0x24030001,  # addiu $3, $zero, 1
-    0xAC437018,  # sw    $3, 0x7018($2)
-    0x0809DBE8,  # j     0x00276fa0
-    0x00000000,  # nop
-    # 0x003f1664: chamado de 0x002c318c (loop principal)
-    0x3C020053,  # lui   $2, 0x53
-    0x8C437018,  # lw    $3, 0x7018($2)
-    0x10600002,  # beqz  $3, +2
-    0x00000000,  # nop
-    0x0809DACC,  # j     0x00276b30
-    0x00000000,  # nop
-    0x03E00008,  # jr    $ra
-    0x00000000,  # nop
-]
-
 # Correções para o modo Edit Play 3v3 (seleção livre de trio + Rugal/Saisyu)
 EDIT_PLAY_PATCHES_U32 = [
     (0x00276E20, (0xA06433C8, 0xA06033C8), 0xA06033C8),  # sb $zero, 0x33c8($3) -> 1P side
@@ -352,15 +332,6 @@ def patch_clean_intro(elf: bytearray, clean: bool) -> None:
         if pcur not in (orig_val, coin_val):
             raise ValueError(f"Instrução inesperada em 0x{pvaddr:08x}: 0x{pcur:08x}")
         struct.pack_into("<I", elf, poff, coin_val if clean else orig_val)
-
-
-def patch_boot_flash_fix(elf: bytearray) -> None:
-    """Impede que 0x00276b30 desenhe SK_PV.DAT / HUD antes de 0x002767ec rodar."""
-    cave_off = vaddr_to_off(BOOT_FLASH_FIX_CAVE_VADDR)
-    for idx, insn in enumerate(BOOT_FLASH_FIX_INSNS):
-        struct.pack_into("<I", elf, cave_off + idx * 4, insn)
-    struct.pack_into("<I", elf, vaddr_to_off(0x002767F8), (0x02 << 26) | (0x003F1650 >> 2))
-    struct.pack_into("<I", elf, vaddr_to_off(0x002C318C), (0x03 << 26) | (0x003F1664 >> 2))
 
 
 def build_sk_pv_dat(image_path: Path) -> bytes:
@@ -690,9 +661,6 @@ def main() -> int:
             print("[OK] ROM original detectada: patch base Arcade Mod aplicado.")
 
     if not remove_arcade:
-        patch_boot_flash_fix(elf)
-        print("[OK] Correção de piscada da tela título no boot aplicada.")
-
         if args.revert_edit_fix:
             patch_edit_play_3v3(elf, revert=True)
             print("[OK] Correção Edit Play 3v3 revertida.")
