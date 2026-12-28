@@ -133,6 +133,19 @@ Aplicado em **todas as três ISOs modificadas**:
 
 ---
 
+### E. Logos Iniciais e Vídeo de Introdução (Patches do Arcade Mod)
+Comparação direta do `SLPS_254.48` entre `Special Genteiban.iso` e `Arcade Mod.iso`:
+- **Logos iniciais (`0x003f5a88` e `0x003f5ab8`):**
+  - `0x003f5a88`: `0x0c09a93c` (`jal 0x0026a4f0`) → `0x00000000` (`nop`) no Arcade Mod.
+  - `0x003f5ab8`: `0x0c0dab44` (`jal 0x0036ad10`) → `0x00000000` (`nop`) no Arcade Mod.
+- **Vídeo de introdução (`0x0036ba88` na função player `0x0036b690`):**
+  - `0x0036ba88`: `0x3c020152` (`lui $v0, 0x152`, início da checagem do botão `START` para pular o vídeo) → `0x1000000b` (`b 0x0036bab8`) no Arcade Mod, simulando o aperto de `START` imediatamente para pular a abertura.
+- **Arquivos de vídeo na ISO (`MPEG-PS` / CRI Sofdec `.sfd`, `640x448` `mpeg2video` 29.97 fps + `adpcm_adx` 48 kHz estéreo):**
+  - `ADX/MOVIE.AFS` (`off=0x585d4000`, `118.364.160` bytes) — vídeo de abertura com `PRESS START BUTTON` (chamado em `0x0036be90` via `0x0036b690(3)`).
+  - `ADX/OPENING.AFS` (`off=0x5f6b5800`, `116.205.568` bytes) — vídeo de abertura limpo (índice `2` na tabela `0x0044e360`).
+
+---
+
 ## 5. Tela Título Customizada (`DATA/SK_PV.DAT`)
 Aplicado **apenas** em:
 - `Arcade Mod - Edit Play - Magic Plus.iso`
