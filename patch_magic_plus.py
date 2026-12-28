@@ -316,6 +316,16 @@ def patch_boot_intro(elf: bytearray, restore: bool) -> None:
     struct.pack_into("<I", elf, off, orig_val if restore else skip_val)
 
 
+def patch_intro_coin_skip(elf: bytearray, enable: bool = True) -> None:
+    """Permite sair do vídeo de introdução com START (0x8) ou SELECT/Ficha (0x1)."""
+    for pvaddr, orig_val, coin_val in INTRO_COIN_SKIP_PATCHES:
+        poff = vaddr_to_off(pvaddr)
+        pcur = struct.unpack_from("<I", elf, poff)[0]
+        if pcur not in (orig_val, coin_val):
+            raise ValueError(f"Instrução inesperada em 0x{pvaddr:08x}: 0x{pcur:08x}")
+        struct.pack_into("<I", elf, poff, coin_val if enable else orig_val)
+
+
 def patch_clean_intro(elf: bytearray, clean: bool) -> None:
     """Alterna o vídeo de abertura entre MOVIE.AFS (com PRESS START) e OPENING.AFS (limpo),
     permitindo pular para a tela título ao inserir ficha (SELECT) ou apertar START."""
@@ -325,13 +335,7 @@ def patch_clean_intro(elf: bytearray, clean: bool) -> None:
     if cur not in (movie_val, opening_val):
         raise ValueError(f"Instrução inesperada em 0x{vaddr:08x}: 0x{cur:08x}")
     struct.pack_into("<I", elf, off, opening_val if clean else movie_val)
-
-    for pvaddr, orig_val, coin_val in INTRO_COIN_SKIP_PATCHES:
-        poff = vaddr_to_off(pvaddr)
-        pcur = struct.unpack_from("<I", elf, poff)[0]
-        if pcur not in (orig_val, coin_val):
-            raise ValueError(f"Instrução inesperada em 0x{pvaddr:08x}: 0x{pcur:08x}")
-        struct.pack_into("<I", elf, poff, coin_val if clean else orig_val)
+    patch_intro_coin_skip(elf, enable=clean)
 
 
 def build_sk_pv_dat(image_path: Path) -> bytes:
@@ -709,6 +713,9 @@ def main() -> int:
     elif args.revert_clean_intro:
         patch_clean_intro(elf, clean=False)
         print("[OK] Vídeo de abertura restaurado para ADX/MOVIE.AFS (com PRESS START BUTTON).")
+    elif args.video is not None and not args.skip_intro:
+        patch_intro_coin_skip(elf, enable=True)
+        print("[OK] Vídeo customizado configurado para sair com SELECT (ficha) ou START.")
 
     sk_pv_bytes = None
     if not args.no_title:
